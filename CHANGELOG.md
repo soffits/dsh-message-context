@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.0]
+
+### Added
+
+- A person's message that reaches a step with no text and no attachments gets a notice with an error line, even without metadata: a lost body used to show as the sender line alone, which a model reads as an empty message and works around.
+
 ## [0.3.0]
 
 ### Added

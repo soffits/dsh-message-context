@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createPreStep } from '../src/pre-step.js'
 import { resolveOptions } from '../src/options.js'
-import { NOTICE_KIND } from '../src/render.js'
+import { EMPTY_BODY_LINE, NOTICE_KIND } from '../src/render.js'
 
 const { options } = resolveOptions({ timeZone: 'UTC' })
 const principal = { kind: 'telegram-user', channel: 'telegram', id: '5', name: 'Bo' }
@@ -70,4 +70,16 @@ test('notices from other producers and agent messages are left alone', async () 
   const relay = user('m1', { kind: 'agent-message', form: 'relay', senderSessionId: 's' })
   const decision = await waterfall([createPreStep(options)], [relay])
   assert.equal(decision.messages.length, 1)
+})
+
+test('a person\'s message with no body gets an error line the model sees', async () => {
+  const empty = Object.freeze({ id: 'm1', role: 'user', content: [{ type: 'text', text: '  ' }], source: Object.freeze({ kind: 'user', rpcId: 'r1', principal }) })
+  const bare = Object.freeze({ id: 'm2', role: 'user', content: [], source: Object.freeze({ kind: 'user', rpcId: 'r2' }) })
+  const image = Object.freeze({ id: 'm3', role: 'user', content: [{ type: 'image', attachment: { attachmentId: 'a' } }], source: Object.freeze({ kind: 'user', rpcId: 'r3' }) })
+  const context = Object.freeze({ id: 'm4', role: 'user', content: [], source: Object.freeze({ kind: 'runtime-context' }) })
+  const decision = await waterfall([createPreStep(options)], [empty, bare, image, context])
+  assert.deepEqual(decision.messages.map((message) => message.source.messageId ?? message.id), ['m1', 'm1', 'm2', 'm2', 'm3', 'm4'])
+  assert.equal(decision.messages[0].content[0].text, `[Telegram message from Bo (user id 5)]\n${EMPTY_BODY_LINE}`)
+  assert.equal(decision.messages[2].content[0].text, EMPTY_BODY_LINE, 'shown even without metadata')
+  assert.equal(decision.messages[1], empty, 'the message itself is unchanged')
 })
