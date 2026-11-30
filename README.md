@@ -18,7 +18,7 @@ When several people talk to one agent through Telegram, Matrix, the Web UI, or w
 
 In the Web UI, a message an agent sent (another session, a scheduled job, an outside script) is drawn on the assistant's side under a line naming its sender, instead of as the owner's own bubble. See "In the Web UI" below.
 
-The person's message itself is never changed. The context goes in a separate notice message (`form: 'notice'`) right before it, which is saved in the session log with the step, so session titles, search and anything else that reads people's words still sees only what they wrote. A message with no metadata (the owner typing in the Web UI, a scheduled prompt) gets nothing.
+The person's message itself is never changed. The context goes in a separate notice message (`form: 'notice'`) right before it, which is saved in the session log with the step, so session titles, search and anything else that reads people's words still sees only what they wrote. A message with no metadata (the owner typing in the Web UI, a scheduled prompt) gets nothing. A person's message that reaches the step with no text and no attachments gets a notice with an error line instead of silence, so the model says the message didn't come through rather than guessing what it said.
 
 ## Install
 

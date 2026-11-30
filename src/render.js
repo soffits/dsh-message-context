@@ -23,6 +23,9 @@ export const LABEL_LIMIT = 80
 /** Longest DSH notice summary (`CONTEXT_SUMMARY_MAX_CHARS` in dsh-llm). */
 export const SUMMARY_LIMIT = 120
 
+/** Line for a person's message that reached the step with nothing in it. */
+export const EMPTY_BODY_LINE = '[Error: this message arrived with no text and no attachments; its content was lost before it reached you. Do not guess what it said: tell the sender it did not come through and ask them to send it again.]'
+
 /** Principal kinds for senders that are not people. */
 export const AGENT_KINDS = Object.freeze(['dsh-session', 'cron-job', 'external'])
 

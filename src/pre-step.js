@@ -11,7 +11,7 @@
  */
 
 import { randomUUID } from 'node:crypto'
-import { NOTICE_KIND, renderContext } from './render.js'
+import { EMPTY_BODY_LINE, NOTICE_KIND, renderContext } from './render.js'
 
 function freeze(value) {
   if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
@@ -22,20 +22,35 @@ function freeze(value) {
 }
 
 /**
+ * Whether a person's message reached the step with nothing in it: no text
+ * but whitespace and no other part.
+ * @param message - a message entering a step.
+ */
+export function hasNoBody(message) {
+  const source = message?.source
+  const fromPerson = source?.kind === 'user' || (source?.principal !== null && typeof source?.principal === 'object')
+  if (!fromPerson || source.kind === NOTICE_KIND) return false
+  const parts = Array.isArray(message?.content) ? message.content : []
+  return parts.every((part) => part?.type === 'text' && (typeof part.text !== 'string' || part.text.trim().length === 0))
+}
+
+/**
  * The notice that goes before one message, or undefined when the message
- * carries no metadata to show.
+ * carries no metadata to show and has a body.
  * @param message - a message entering a step.
  * @param options - resolved settings (see `resolveOptions`).
  */
 export function noticeFor(message, options) {
   if (message?.role !== 'user') return undefined
   const context = renderContext(message.source, options)
-  if (context === undefined) return undefined
+  const empty = hasNoBody(message)
+  if (context === undefined && !empty) return undefined
+  const text = [context?.text, empty ? EMPTY_BODY_LINE : undefined].filter((line) => line !== undefined).join('\n')
   return freeze({
     id: randomUUID(),
     role: 'user',
-    content: [{ type: 'text', text: context.text }],
-    source: { kind: NOTICE_KIND, form: 'notice', summary: context.summary, messageId: message.id },
+    content: [{ type: 'text', text }],
+    source: { kind: NOTICE_KIND, form: 'notice', summary: context?.summary ?? EMPTY_BODY_LINE, messageId: message.id },
   })
 }
 
