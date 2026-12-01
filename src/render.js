@@ -182,7 +182,7 @@ export function describeParty(party) {
   if (party.role === 'sender') return 'the same sender (their own earlier message)'
   const name = cleanLabel(party.name)
   const id = cleanLabel(party.id, 128)
-  if (party.kind === 'dsh-session') return `the agent in DSH session ${id ?? 'unknown'}${name === undefined ? '' : ` (${name})`}`
+  if (party.kind === 'dsh-session') return `the agent in session ${id ?? 'unknown'}${name === undefined ? '' : ` (${name})`}`
   if (party.kind === 'cron-job') return `scheduled job ${quoted(party.name) ?? id ?? 'unknown'}`
   const at = handle(party.username)
   if (name !== undefined) return at === undefined ? name : `${name} (${at})`
@@ -227,7 +227,7 @@ export function senderLine(principal, sentAt, options) {
   const id = cleanLabel(principal.id, 128)
   const posted = include.chat ? postedTo(principal.chat) : ''
   if (principal.kind === 'dsh-session') {
-    return `[Message from the agent in DSH session ${id ?? 'unknown'}${name === undefined ? '' : ` (${name})`}, not typed by a person${posted}${sent}]`
+    return `[Message from the agent in session ${id ?? 'unknown'}${name === undefined ? '' : ` (${name})`}, not typed by a person${posted}${sent}]`
   }
   if (principal.kind === 'cron-job') {
     return `[Message from scheduled job ${quoted(principal.name) ?? id ?? 'unknown'}${include.ids && name !== undefined && id !== undefined ? ` (${id})` : ''}${posted}${sent}]`
