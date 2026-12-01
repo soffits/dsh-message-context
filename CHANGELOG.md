@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.1]
+
+### Changed
+
+- The sender line for another agent session reads `the agent in session <id>` instead of naming the harness, so the notice reads the same on any harness.
+
 ## [0.4.0]
 
 ### Added

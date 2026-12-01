@@ -32,7 +32,7 @@ test('Web, Matrix and unknown channels use the same shape', () => {
 
 test('agents, jobs and outside callers are never presented as people', () => {
   const agent = renderContext({ kind: 'user', principal: { kind: 'dsh-session', channel: 'dsh', id: 'session-1' } }, options)
-  assert.equal(agent.text, '[Message from the agent in DSH session session-1, not typed by a person]')
+  assert.equal(agent.text, '[Message from the agent in session session-1, not typed by a person]')
   const job = renderContext({ kind: 'user', principal: { kind: 'cron-job', channel: 'cron', id: 'job-9', name: 'Morning plan' } }, options)
   assert.equal(job.text, '[Message from scheduled job "Morning plan" (job-9)]')
   const outside = renderContext({ kind: 'user', principal: { kind: 'external', channel: 'external', id: 'backup script', name: 'backup script' } }, options)
@@ -131,7 +131,7 @@ test('quotes are cut near the limit at a break', () => {
 
 test('describeParty and formatMoment edge cases', () => {
   assert.equal(describeParty(undefined), undefined)
-  assert.equal(describeParty({ kind: 'dsh-session', id: 's-1', name: 'Builder' }), 'the agent in DSH session s-1 (Builder)')
+  assert.equal(describeParty({ kind: 'dsh-session', id: 's-1', name: 'Builder' }), 'the agent in session s-1 (Builder)')
   assert.equal(describeParty({ username: '@bo' }), '@bo')
   assert.equal(formatMoment(Number.NaN, 'UTC'), undefined)
   assert.equal(formatMoment(0, 'UTC'), 'Thu 1970-01-01 00:00 UTC+00:00')
@@ -141,6 +141,6 @@ test('a message an agent posted to a channel says where it went', () => {
   const job = { kind: 'cron-job', channel: 'cron', id: 'job-9', name: 'Check-in', chat: { channel: 'telegram', id: '100', thread: 7100, name: 'Notify' } }
   assert.equal(renderContext({ kind: 'telegram-post', principal: job }, options).text, '[Message from scheduled job "Check-in" (job-9), posted to Telegram "Notify"]')
   const session = { kind: 'dsh-session', channel: 'dsh', id: 'session-1', chat: { channel: 'telegram', id: '100', thread: 7100 } }
-  assert.equal(renderContext({ kind: 'telegram-post', principal: session }, options).text, '[Message from the agent in DSH session session-1, not typed by a person, posted to Telegram thread 7100]')
+  assert.equal(renderContext({ kind: 'telegram-post', principal: session }, options).text, '[Message from the agent in session session-1, not typed by a person, posted to Telegram thread 7100]')
   assert.equal(renderContext({ kind: 'telegram-post', principal: job }, { ...options, include: { ...options.include, chat: false } }).text, '[Message from scheduled job "Check-in" (job-9)]')
 })

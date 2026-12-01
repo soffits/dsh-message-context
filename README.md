@@ -13,7 +13,7 @@ When several people talk to one agent through Telegram, Matrix, the Web UI, or w
 ```
 [Web message from Sam (oidc sub 2f1c…), sent Mon 2026-03-02 09:45 UTC-05:00]
 [Matrix message from Ana (@ana:example.org) in "Home"]
-[Message from the agent in DSH session session-7b2e…, not typed by a person]
+[Message from the agent in session session-7b2e…, not typed by a person]
 ```
 
 In the Web UI, a message an agent sent (another session, a scheduled job, an outside script) is drawn on the assistant's side under a line naming its sender, instead of as the owner's own bubble. See "In the Web UI" below.
