@@ -1,22 +1,11 @@
-/**
- * Settings as the renderer uses them, from the plugin's Config.
- */
-
 import { knownTimeZone } from './render.js'
 
-/** Zone of this process. */
 export function processTimeZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
-/** What each `include` flag shows; all are on unless turned off. */
 export const INCLUDE_KEYS = Object.freeze(['sender', 'ids', 'chat', 'time', 'reply', 'forward'])
 
-/**
- * @param config - the plugin's Config (any field may be missing).
- * @returns `{ options, warning }`: settings for `renderContext`, and a warning
- *   when `timeZone` names a zone this runtime does not know (it is ignored).
- */
 export function resolveOptions(config = {}) {
   const include = Object.fromEntries(INCLUDE_KEYS.map((key) => [key, config.include?.[key] !== false]))
   const wanted = typeof config.timeZone === 'string' ? config.timeZone.trim() : ''

@@ -1,32 +1,11 @@
-/**
- * Turn the metadata a channel plugin records on a user message into the
- * short context the model reads: who sent it, where, when, and what it
- * replies to or was forwarded from.
- *
- * The input is the message's `source`:
- * - `principal`: DSH's field for the caller behind a user message,
- *   `{ kind, channel, id, name?, username?, chat?: { id, name?, thread? } }`.
- * - `envelope`: facts about this one message,
- *   `{ sentAt?, replyTo?, forwardedFrom? }` (see README.md, "Metadata contract").
- *
- * Everything that came from a channel (names, chat titles, quoted text) was
- * written by people, so labels are flattened to one line, brackets are
- * neutralised and lengths are capped before they reach the model.
- */
-
-/** Source kind of the notice this plugin puts before a message. */
 export const NOTICE_KIND = 'message-context'
 
-/** Longest one-line label (a name, a chat title, a detail), in characters. */
 export const LABEL_LIMIT = 80
 
-/** Longest DSH notice summary (`CONTEXT_SUMMARY_MAX_CHARS` in dsh-llm). */
 export const SUMMARY_LIMIT = 120
 
-/** Line for a person's message that reached the step with nothing in it. */
 export const EMPTY_BODY_LINE = '[Error: this message arrived with no text and no attachments; its content was lost before it reached you. Do not guess what it said: tell the sender it did not come through and ask them to send it again.]'
 
-/** Principal kinds for senders that are not people. */
 export const AGENT_KINDS = Object.freeze(['dsh-session', 'cron-job', 'external'])
 
 const CHANNEL_NAMES = {
@@ -45,20 +24,10 @@ const ID_LABELS = {
   'deltachat-user': 'key',
 }
 
-/** Kinds whose id is already a readable handle, shown as is. */
 const SELF_DESCRIBING_IDS = new Set(['matrix-user'])
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g
 
-/**
- * One line of text from a channel, safe inside the bracketed context line:
- * control and direction characters and newlines become spaces, runs of space
- * collapse, square brackets become round ones, and the result is cut to
- * `limit` characters (by code point, so CJK text and emoji are not split).
- * @param value - any value; non-strings give undefined.
- * @param limit - most characters kept.
- * @returns the label, or undefined when nothing printable is left.
- */
 export function cleanLabel(value, limit = LABEL_LIMIT) {
   if (typeof value !== 'string' && typeof value !== 'number') return undefined
   const flat = String(value).replace(CONTROL, ' ').replace(/\[/g, '(').replace(/\]/g, ')').replace(/\s+/g, ' ').trim()
@@ -67,14 +36,6 @@ export function cleanLabel(value, limit = LABEL_LIMIT) {
   return chars.length <= limit ? flat : `${chars.slice(0, Math.max(1, limit - 1)).join('').trimEnd()}…`
 }
 
-/**
- * Quoted text as `> ` lines, cut near `limit` characters at a line or word
- * break when one is close. Brackets are kept: a quote line cannot close the
- * context line, since every line starts with `> `.
- * @param text - the quoted text.
- * @param limit - most characters kept.
- * @returns the quote block, or undefined for empty text.
- */
 export function quoteBlock(text, limit) {
   if (typeof text !== 'string') return undefined
   let shown = text.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim()
@@ -112,10 +73,6 @@ function formatterFor(timeZone) {
   return formatter
 }
 
-/**
- * Whether this runtime knows a time zone name.
- * @param timeZone - an IANA name or `UTC`.
- */
 export function knownTimeZone(timeZone) {
   if (typeof timeZone !== 'string' || timeZone.trim().length === 0) return false
   try {
@@ -126,13 +83,6 @@ export function knownTimeZone(timeZone) {
   }
 }
 
-/**
- * A moment as the model reads it: weekday, date, local time and UTC offset,
- * such as `Mon 2026-03-02 09:41 UTC+01:00`.
- * @param epochMs - milliseconds since the epoch.
- * @param timeZone - zone to show it in.
- * @returns the text, or undefined for a value that is not a time.
- */
 export function formatMoment(epochMs, timeZone) {
   if (typeof epochMs !== 'number' || !Number.isFinite(epochMs)) return undefined
   const parts = Object.fromEntries(formatterFor(timeZone).formatToParts(epochMs).map((part) => [part.type, part.value]))
@@ -151,14 +101,12 @@ function quoted(value) {
   return label === undefined ? undefined : `"${label.replace(/"/g, "'")}"`
 }
 
-/** `@handle` from a username that may or may not carry the `@` already. */
 function handle(username) {
   const label = cleanLabel(username, 64)
   if (label === undefined) return undefined
   return label.startsWith('@') ? label : `@${label}`
 }
 
-/** The ids part of a person's line: `@ana, user id 123`. */
 function personIds(principal) {
   const parts = []
   const at = handle(principal.username)
@@ -171,11 +119,6 @@ function personIds(principal) {
   return parts
 }
 
-/**
- * Who a principal is, in a few words, for a reply's or forward's author.
- * @param party - a principal-shaped object, or `{ role: 'assistant' | 'sender' }`.
- * @returns the description, or undefined when it names nobody.
- */
 export function describeParty(party) {
   if (party === null || typeof party !== 'object') return undefined
   if (party.role === 'assistant') return 'you (the assistant)'
@@ -194,12 +137,6 @@ function timeText(epochMs, timeZone) {
   return formatMoment(epochMs, timeZone)
 }
 
-/**
- * Where an agent posted a message that a channel mirrors into a session:
- * `, posted to Telegram "Notify"`.
- * @param chat - the principal's `chat` (`{ channel, id, thread, name }`), or undefined.
- * @returns the clause, or an empty string.
- */
 function postedTo(chat) {
   if (chat === null || typeof chat !== 'object') return ''
   const place = quoted(chat.name)
@@ -210,13 +147,6 @@ function postedTo(chat) {
   return `, posted to ${channel === undefined ? '' : `${channel} `}${place}`
 }
 
-/**
- * The first line: who sent the message, where and when.
- * @param principal - `source.principal`, or undefined.
- * @param sentAt - `envelope.sentAt`, or undefined.
- * @param options - resolved settings (`include`, `timeZone`).
- * @returns the line, or undefined when there is nothing to say.
- */
 export function senderLine(principal, sentAt, options) {
   const { include } = options
   const time = include.time ? timeText(sentAt, options.timeZone) : undefined
@@ -248,12 +178,6 @@ function detailList(details) {
   return details.map((detail) => cleanLabel(detail, 200)).filter((detail) => detail !== undefined).slice(0, 8)
 }
 
-/**
- * What the message replies to: a header line and the quoted text.
- * @param replyTo - `envelope.replyTo`.
- * @param options - resolved settings (`timeZone`, `maxQuote`).
- * @returns the block, or undefined without a reply.
- */
 export function replyBlock(replyTo, options) {
   if (replyTo === null || typeof replyTo !== 'object') return undefined
   const who = describeParty(replyTo.from)
@@ -267,12 +191,6 @@ export function replyBlock(replyTo, options) {
   return quote === undefined ? head : `${head}\n${quote}`
 }
 
-/**
- * Where a forwarded message comes from; its text is the message itself.
- * @param forwardedFrom - `envelope.forwardedFrom`.
- * @param options - resolved settings (`timeZone`).
- * @returns the line, or undefined without a forward.
- */
 export function forwardLine(forwardedFrom, options) {
   if (forwardedFrom === null || typeof forwardedFrom !== 'object') return undefined
   const who = describeParty(forwardedFrom.from)
@@ -283,17 +201,7 @@ export function forwardLine(forwardedFrom, options) {
   return `[Forwarded from ${who ?? 'an unknown source'}${details.length === 0 ? '' : ` (${details.join('; ')})`}]`
 }
 
-/**
- * The context for one user message, from its source.
- * @param source - the message's `source`.
- * @param options - resolved settings: `include` flags, `timeZone` (used when
- *   set, else the message's `clientTimeZone`, else `fallbackTimeZone`),
- *   `maxQuote`, `channels`.
- * @returns `{ text, summary }`, or undefined when the source carries nothing to show.
- */
 export function renderContext(source, options) {
-  // Any user-role message may carry metadata: one a person typed (`user`) or one a channel mirrored
-  // into the session (a channel's own kind). Only this plugin's notices are never described.
   if (source === null || typeof source !== 'object' || source.kind === NOTICE_KIND) return undefined
   const principal = source.principal !== null && typeof source.principal === 'object' ? source.principal : undefined
   const envelope = source.envelope !== null && typeof source.envelope === 'object' ? source.envelope : {}

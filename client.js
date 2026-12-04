@@ -9,16 +9,10 @@ window.__ModuleLoader__.load({
     const primitives = require('@deepseek-ai/dsh-client-ui-primitives')
     const h = React.createElement
 
-    /** Locale namespace of this client. */
     const NS = 'message-context'
 
-    /**
-     * Principal kinds of senders that are not people, as in src/render.js
-     * (`AGENT_KINDS`); test/client.test.js keeps the two lists equal.
-     */
     const AGENT_KINDS = Object.freeze(['dsh-session', 'cron-job', 'external'])
 
-    /** Chat node kind and conversation Definition kind of a message an agent sent. */
     const NODE_KIND = 'agent-message'
 
     const en = {
@@ -57,25 +51,12 @@ window.__ModuleLoader__.load({
       return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined
     }
 
-    /**
-     * The sender of a message when it is not a person: its `source.principal`
-     * when the kind is one of the agent kinds.
-     * @param source - the message's durable source.
-     * @returns the principal, or null for people, the owner and unmarked messages.
-     */
     function agentSender(source) {
       const principal = source !== null && typeof source === 'object' ? source.principal : undefined
       if (principal === null || typeof principal !== 'object') return null
       return AGENT_KINDS.includes(principal.kind) ? principal : null
     }
 
-    /**
-     * Claim a user-role message an agent sent on the Chat target, whatever
-     * its source kind, so Chat does not draw it as the owner's bubble. Only
-     * append-origin copies: a compaction replacement is never drawn.
-     * @param event - Client history event.
-     * @returns the claim, or null.
-     */
     function matchAgentMessage(event) {
       if (event?.type !== 'user/message' || event.surfaceOp !== 'append') return null
       const data = event.data
@@ -83,27 +64,12 @@ window.__ModuleLoader__.load({
       return { id: String(data.id), role: 'start', exclusive: true }
     }
 
-    /**
-     * Where the row sits in Chat's group tree, by the same rules Chat uses for
-     * a person's message: a message the inbox handed to Step 1 opens an
-     * exchange, one handed in later is an input of its Turn, and a message
-     * only recorded into the log (never claimed) stays in its Turn outside
-     * the folded work.
-     * @param location - the message's Location.
-     * @param claimed - whether an inbox claim took the message.
-     * @returns the group-tree position, or undefined outside a Turn.
-     */
     function groupTreeOf(location, claimed) {
       if (location?.kind !== 'step' && location?.kind !== 'turn') return undefined
       if (!claimed) return 'turn'
       return location.kind === 'step' && location.step?.step === 1 ? 'exchange' : 'input'
     }
 
-    /**
-     * Split recorded content into the text and the attachments the row shows.
-     * @param content - the message's content blocks.
-     * @returns `{ text, images, files }`.
-     */
     function readContent(content) {
       const blocks = Array.isArray(content) ? content : []
       const body = blocks
@@ -174,13 +140,6 @@ window.__ModuleLoader__.load({
       return id.replace(/^session-/, '').slice(0, 8)
     }
 
-    /**
-     * The row's sender label.
-     * @param sender - the agent principal.
-     * @param sessionId - the session this transcript belongs to.
-     * @param t - locale reader.
-     * @returns `{ label, title, icon }`; `title` is the full id for hover.
-     */
     function senderLabel(sender, sessionId, t) {
       const id = text(sender.id)
       const name = text(sender.name)
@@ -212,7 +171,6 @@ window.__ModuleLoader__.load({
       external: 'IconLinkOutlineRegular',
     }
 
-    /** Row styles; theme tokens keep it in step with light and dark. */
     const CSS = `
 .dmc-agent{display:flex;flex-direction:column;gap:6px;min-width:0;padding:2px 0 2px 12px;border-left:2px solid var(--dsw-alias-border-l2,rgba(127,127,127,.35))}
 .dmc-agentHead{display:flex;align-items:center;gap:6px;min-width:0;color:var(--dsw-alias-label-tertiary);font-size:var(--dsh-content-font-size-secondary,13px);line-height:calc(20px + var(--dsh-content-font-delta-secondary,0px))}
@@ -236,11 +194,6 @@ window.__ModuleLoader__.load({
       }
     }
 
-    /**
-     * Keyed Chat renderer of one message an agent sent: on the assistant's
-     * side of the transcript, under a line naming the sender.
-     * @param props - `node`, `sessionId`, `loadImage`, `renderFactorySlot` and `t` from the Chat node slot.
-     */
     function AgentMessageView(props) {
       const { node, sessionId, loadImage, renderFactorySlot, t } = props
       const data = node.data
@@ -281,13 +234,8 @@ window.__ModuleLoader__.load({
       )
     }
 
-    /** Required client services. */
     const inject = ['slots', 'locale']
 
-    /**
-     * Register the Definition and its renderer while Chat is present.
-     * @param ctx - the browser plugin context.
-     */
     function apply(ctx) {
       ctx.effect(() => {
         const offEn = ctx.locale.register(NS, 'en', en)

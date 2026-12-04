@@ -16,6 +16,7 @@ A DeepSeek Harness plugin: one `agent/pre-step` listener that renders channel me
 - Everything from a channel is untrusted: every label goes through `cleanLabel`, quoted text through `quoteBlock`.
 - The line format is read by people's own tools and rules, so treat a format change as a breaking change.
 - Read only `source.principal` and `source.envelope`; no channel-specific fields beyond what the README's contract lists. The client decides from `source.principal.kind` alone, never from text or a producer's own source kind.
+- No comments in code. Names and structure explain it; keep one only when the code cannot be understood without it, or a file header must carry it (licence, tool directive, shebang). Never add a comment that restates a line, narrates a change or describes the setup.
 
 ## Working on the project
 

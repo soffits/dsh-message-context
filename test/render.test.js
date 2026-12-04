@@ -4,7 +4,7 @@ import { cleanLabel, describeParty, formatMoment, quoteBlock, renderContext } fr
 import { resolveOptions } from '../src/options.js'
 
 const { options } = resolveOptions({ timeZone: 'America/New_York' })
-const SENT = Date.UTC(2026, 2, 2, 14, 41) // Mon 2026-03-02 09:41 in New York
+const SENT = Date.UTC(2026, 2, 2, 14, 41)
 
 const telegram = {
   kind: 'telegram-user',

@@ -1,8 +1,3 @@
-/**
- * @soffits/dsh-message-context: show the model who sent each message, where,
- * when, and what it replies to, from the metadata channel plugins record on
- * the message. See README.md for the metadata contract and the settings.
- */
 import z from '@deepseek-ai/schemastery'
 import { createPreStep } from './src/pre-step.js'
 import { resolveOptions } from './src/options.js'

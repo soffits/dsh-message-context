@@ -11,7 +11,6 @@ function user(id, source) {
   return Object.freeze({ id, role: 'user', content: [{ type: 'text', text: `text ${id}` }], source: Object.freeze(source) })
 }
 
-/** Run listeners as Cordis runs a waterfall: the first one is outermost. */
 function waterfall(listeners, messages) {
   const queue = [...listeners]
   const dispatch = () => {

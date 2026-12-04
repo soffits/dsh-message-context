@@ -1,6 +1,3 @@
-// The Web client's transcript row for messages agents sent, run without a
-// browser: client.js registers its factory with window.__ModuleLoader__, so
-// the test supplies that loader, a tiny React stand-in and the primitives.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { AGENT_KINDS } from '../src/render.js'
