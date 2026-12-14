@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.4.2]
+
+### Changed
+
+- Runs on DSH 0.3 as well: `engines.dsh` is now `>=0.2.2-rc.1 <0.4.0-0` (it was `<0.3.0-0`, which made DSH 0.3 refuse the plugin). Checked on DSH 0.3.0-rc.1; nothing else changed, and 0.2.2 keeps working.
+
 ## [0.4.1]
 
 ### Changed
