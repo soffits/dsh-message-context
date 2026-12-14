@@ -1,6 +1,6 @@
 {
   "name": "@soffits/dsh-message-context",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Tell the model who sent each message, where, when and what it replies to, and show messages agents sent as theirs in the Web UI. One format for Telegram, Matrix, the Web UI and agent-to-agent messages.",
   "type": "module",
   "main": "./index.js",
@@ -37,7 +37,7 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.2.2-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.2-rc.1 <0.4.0-0"
   },
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
