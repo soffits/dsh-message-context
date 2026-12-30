@@ -234,6 +234,66 @@ window.__ModuleLoader__.load({
       )
     }
 
+    const BUTTONS_URL = 'api/message-context/buttons'
+
+    const RETRY_MS = [1000, 5000, 20000]
+
+    async function readButtons(fetcher, base) {
+      const response = await fetcher(new URL(BUTTONS_URL, base).href, { cache: 'no-store' })
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const { buttons } = await response.json()
+      return Array.isArray(buttons) ? buttons.filter((label) => text(label) !== undefined) : []
+    }
+
+    async function sendPhrase(session, phrase, running) {
+      const result = await session.prompt([{ type: 'text', text: phrase }], running ? 'steer' : 'queue')
+      if (!result.ok) console.warn('message-context:', result.error)
+    }
+
+    function phraseButton(ctx, phrase) {
+      return function PhraseButton({ sessionId, useSession }) {
+        const running = useSession((session) => session.running) ?? false
+        const [sending, setSending] = React.useState(false)
+        const press = async () => {
+          const session = ctx.get('sessions')?.binding(sessionId)?.session
+          if (session === undefined) return
+          setSending(true)
+          try {
+            await sendPhrase(session, phrase, running)
+          } finally {
+            setSending(false)
+          }
+        }
+        return h(primitives.Button, { variant: 'toolbar', size: 'sm', disabled: sending, onClick: press }, phrase)
+      }
+    }
+
+    function addPhraseButtons(ctx) {
+      const win = document.defaultView
+      let stopped = false
+      let timer = 0
+      const ask = async (attempt) => {
+        try {
+          const buttons = await readButtons(win.fetch.bind(win), document.baseURI)
+          if (stopped) return
+          for (const [order, phrase] of buttons.entries()) {
+            ctx.slots.inject('conversation.input.right', () =>
+              ctx.slots.register({ name: 'conversation.input.right', id: `message-context-${phrase}`, order }, phraseButton(ctx, phrase)),
+            )
+          }
+        } catch (error) {
+          if (stopped) return
+          if (attempt < RETRY_MS.length) timer = win.setTimeout(ask, RETRY_MS[attempt], attempt + 1)
+          else console.warn('message-context: buttons', error)
+        }
+      }
+      ask(0)
+      return () => {
+        stopped = true
+        win.clearTimeout(timer)
+      }
+    }
+
     const inject = ['slots', 'locale']
 
     function apply(ctx) {
@@ -253,6 +313,7 @@ window.__ModuleLoader__.load({
           document.head.appendChild(style)
           return () => style.remove()
         }, 'dsh-message-context: styles')
+        ctx.effect(() => addPhraseButtons(ctx), 'dsh-message-context: phrase buttons')
       }
       ctx.inject(['uiConversation'], (scope) => {
         scope.uiConversation.events.register(agentMessageDefinition)
@@ -273,6 +334,9 @@ window.__ModuleLoader__.load({
     exports.readContent = readContent
     exports.senderLabel = senderLabel
     exports.AgentMessageView = AgentMessageView
+    exports.readButtons = readButtons
+    exports.sendPhrase = sendPhrase
+    exports.phraseButton = phraseButton
     exports.en = en
     exports.zh = zh
     return module.exports

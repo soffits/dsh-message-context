@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.6.0]
+
+### Added
+
+- `phrases`: a short message, such as `skip`, that stands for a fixed line the model gets next to it, for the people you name. It can have a button in the Web composer that only they see, and a log of when it was used and on which answer.
+
 ## [0.5.0]
 
 ### Changed

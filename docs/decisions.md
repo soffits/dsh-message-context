@@ -10,3 +10,5 @@
 - The Web client claims agent messages by `source.principal.kind` and draws them itself, rather than each producer shipping its own Chat code: Chat allows one claim per message, and one renderer keyed on the shared field covers every producer.
 - Agent messages are drawn in full on the assistant's side, not as DSH's collapsed `relay`/`notice` context row: a brief from another session or a job prompt is read like a message, and the collapsed row hides it.
 - The row keeps Chat's group-tree position for a person's message (exchange, input, turn), so folding and exchanges behave as before.
+- A phrase's line goes in the notice, not into the person's message: the transcript shows the word they sent.
+- Phrases match the whole message only, so an ordinary sentence with the word in it is never read as one.
