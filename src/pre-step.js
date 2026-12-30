@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import { phraseFor } from './phrases.js'
 import { EMPTY_BODY_LINE, NOTICE_KIND, renderContext } from './render.js'
 
 function freeze(value) {
@@ -17,22 +18,22 @@ export function hasNoBody(message) {
   return parts.every((part) => part?.type === 'text' && (typeof part.text !== 'string' || part.text.trim().length === 0))
 }
 
-export function noticeFor(message, options) {
+export function noticeFor(message, options, phrase) {
   if (message?.role !== 'user') return undefined
   const context = renderContext(message.source, options)
   const empty = hasNoBody(message)
-  if (context === undefined && !empty) return undefined
-  const text = [context?.text, empty ? EMPTY_BODY_LINE : undefined].filter((line) => line !== undefined).join('\n')
+  if (context === undefined && !empty && phrase === undefined) return undefined
+  const text = [context?.text, empty ? EMPTY_BODY_LINE : undefined, phrase === undefined ? undefined : `[${phrase.line}]`].filter((line) => line !== undefined).join('\n')
   return freeze({
     id: randomUUID(),
     role: 'user',
     content: [{ type: 'text', text }],
-    source: { kind: NOTICE_KIND, form: 'notice', summary: context?.summary ?? EMPTY_BODY_LINE, messageId: message.id },
+    source: { kind: NOTICE_KIND, form: 'notice', summary: context?.summary ?? (empty ? EMPTY_BODY_LINE : phrase.line), messageId: message.id },
   })
 }
 
-export function createPreStep(options) {
-  return async function messageContextPreStep(_payload, next) {
+export function createPreStep(options, { phrases = [], record = async () => {} } = {}) {
+  return async function messageContextPreStep(payload, next) {
     const decision = await next()
     if (decision?.kind !== 'enter' || !Array.isArray(decision.messages)) return decision
     const described = new Set(decision.messages
@@ -41,7 +42,9 @@ export function createPreStep(options) {
     const messages = []
     let changed = false
     for (const message of decision.messages) {
-      const notice = described.has(message?.id) ? undefined : noticeFor(message, options)
+      const phrase = described.has(message?.id) ? undefined : phraseFor(message, phrases)
+      const notice = described.has(message?.id) ? undefined : noticeFor(message, options, phrase)
+      if (phrase !== undefined) await record(phrase, message, payload?.agent?.session)
       if (notice !== undefined) {
         messages.push(notice)
         changed = true

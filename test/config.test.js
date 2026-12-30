@@ -9,6 +9,7 @@ test('Config fills every default', () => {
     timeZone: '',
     maxQuote: 2000,
     channels: [],
+    phrases: [],
   })
   assert.equal(Config({ include: { ids: false } }).include.ids, false)
   assert.throws(() => Config({ maxQuote: 5 }))

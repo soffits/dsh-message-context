@@ -9,8 +9,9 @@ await import('../client.js')
 const react = {
   createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat() }),
   useMemo: (make) => make(),
+  useState: (value) => [value, () => {}],
 }
-const primitives = { MarkdownText: 'MarkdownText', IconAgentPresetOutlineRegular: 'AgentIcon', IconAlarmClockOutlineRegular: 'ClockIcon' }
+const primitives = { Button: 'Button', MarkdownText: 'MarkdownText', IconAgentPresetOutlineRegular: 'AgentIcon', IconAlarmClockOutlineRegular: 'ClockIcon' }
 const client = factory((name) => {
   if (name === 'react') return react
   if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives
@@ -115,4 +116,31 @@ test('the view draws the sender line, the text, pictures and files', () => {
 
 test('every English string has a Chinese one', () => {
   assert.deepEqual(Object.keys(client.zh).sort(), Object.keys(client.en).sort())
+})
+
+test('the phrase button sends its word into the running turn, or starts one', async () => {
+  const sent = []
+  const session = { prompt: async (...args) => { sent.push(args); return { ok: true } } }
+  const ctx = { get: (name) => (name === 'sessions' ? { binding: (id) => (id === 's1' ? { session } : undefined) } : undefined) }
+  const Button = client.phraseButton(ctx, 'skip')
+  const draw = (sessionId, running) => Button({ sessionId, useSession: (select) => select({ running }) })
+  const button = draw('s1', true)
+  assert.equal(button.type, 'Button')
+  assert.deepEqual(button.children, ['skip'])
+  await button.props.onClick()
+  await draw('s1', false).props.onClick()
+  await draw('gone', false).props.onClick()
+  assert.deepEqual(sent, [
+    [[{ type: 'text', text: 'skip' }], 'steer'],
+    [[{ type: 'text', text: 'skip' }], 'queue'],
+  ])
+})
+
+test('the buttons come from the host, and an unexpected answer shows none', async () => {
+  const urls = []
+  const answering = (body, ok = true) => async (url) => { urls.push(url); return { ok, status: ok ? 200 : 404, json: async () => body } }
+  assert.deepEqual(await client.readButtons(answering({ buttons: ['skip', '', 3] }), 'https://dsh.example/app/'), ['skip'])
+  assert.deepEqual(await client.readButtons(answering({}), 'https://dsh.example/'), [])
+  await assert.rejects(client.readButtons(answering({}, false), 'https://dsh.example/'), /404/)
+  assert.equal(urls[0], 'https://dsh.example/app/api/message-context/buttons')
 })

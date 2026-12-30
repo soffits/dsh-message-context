@@ -43,8 +43,28 @@ Channel plugins that render their own sender line should be updated to versions 
 | `timeZone` | `""` | Zone for times. Empty: the message's own `clientTimeZone`, else the machine's |
 | `maxQuote` | `2000` | Longest replied-to text shown, in characters |
 | `channels` | `[]` | Only these channels (`telegram`, `web`, `matrix`, `dsh`, ...). Empty: all |
+| `phrases` | `[]` | Short messages that stand for a fixed line; see [Phrases](#phrases) |
 
 Names, chat titles and other labels come from other people, so they are flattened to one line, brackets are replaced and lengths are capped (counted in characters, so CJK text and emoji are cut cleanly) before the model sees them.
+
+## Phrases
+
+A phrase is a word someone sends when typing the whole thing every time would be a chore. When a message from one of its people is exactly that word (any case, spaces around it ignored), the notice before it also carries the phrase's line. The word inside a longer message, or from anyone else, is an ordinary message.
+
+```yaml
+- id: message-context
+  config:
+    phrases:
+      - text: skip
+        people: ['telegram:123', 'web:2f1c…']
+        line: 'skip: the question you just asked goes unanswered; settle it yourself and carry on.'
+        button: true
+        log: /home/me/phrases/skip.jsonl
+```
+
+- `people` are senders as `channel:id`, from `source.principal`.
+- `button: true` puts a button with the word next to Send in the Web composer. Only its `web:` people see it, so it needs a sign-in plugin that provides `requestIdentity` and records who sent a Web message (dsh-oidc does both). Pressing it leaves the draft alone and, while a turn runs, reaches that turn.
+- `log` gets one JSON line per use: when, who, which session, and the answer it was sent to (the replied-to message, else the last answer in the session). That text is kept in the file as is, so put it somewhere private.
 
 ## Metadata contract
 
